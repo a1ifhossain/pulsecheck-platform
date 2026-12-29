@@ -1,0 +1,29 @@
+# Settings for the local kind cluster and the CI deployment test
+image:
+  repository: pulsecheck
+  tag: local
+
+config:
+  interval_seconds: 10
+  targets:
+    - name: github
+      url: https://github.com
+    - name: self
+      url: http://pulsecheck.pulsecheck.svc.cluster.local/healthz
+    # A service that scripts/alert-drill.sh starts and stops
+    - name: demo-site
+      url: http://demo-site.pulsecheck.svc.cluster.local
+      timeout_seconds: 2
+
+adminToken:
+  existingSecret: pulsecheck-admin
+
+service:
+  type: NodePort
+  nodePort: 30080
+
+networkPolicy:
+  egressPorts: [80, 443, 8000]
+
+monitoring:
+  enabled: true

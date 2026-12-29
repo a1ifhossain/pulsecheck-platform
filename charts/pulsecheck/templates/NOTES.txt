@@ -1,0 +1,5 @@
+PulseCheck {{ .Values.image.tag | default .Chart.AppVersion }} is installed.
+
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ .Release.Name }}
+  kubectl -n {{ .Release.Namespace }} port-forward service/{{ .Release.Name }} 8080:{{ .Values.service.port }}
+  curl http://localhost:8080/api/v1/status

@@ -1,0 +1,38 @@
+groups:
+  - name: pulsecheck
+    rules:
+      # "max" means the target is down only if every replica fails to reach it
+      - alert: PulseCheckTargetDown
+        expr: max by (target) (pulsecheck_target_up) == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.target }} is down"
+          description: "No replica has reached {{ $labels.target }} for at least 1 minute."
+          runbook_url: https://github.com/a1ifhossain/pulsecheck-platform/blob/main/docs/runbook.md#pulsechecktargetdown
+
+      - alert: PulseCheckTargetSlow
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (target, le) (rate(pulsecheck_check_duration_seconds_bucket[5m]))
+          ) > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.target }} is slow"
+          description: "95% of checks finish within {{ $value | humanizeDuration }}, above the 2 second limit."
+          runbook_url: https://github.com/a1ifhossain/pulsecheck-platform/blob/main/docs/runbook.md#pulsechecktargetslow
+
+      # Without this alert, a dead monitor would look like a quiet day
+      - alert: PulseCheckMissing
+        expr: absent(up{job="pulsecheck"} == 1)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: PulseCheck itself is not running
+          description: Prometheus cannot scrape any PulseCheck replica, so outages would go unnoticed.
+          runbook_url: https://github.com/a1ifhossain/pulsecheck-platform/blob/main/docs/runbook.md#pulsecheckmissing

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: pulsecheck
+description: Uptime monitor for HTTP endpoints, with alerts and a Grafana dashboard
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

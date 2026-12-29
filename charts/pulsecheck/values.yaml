@@ -1,0 +1,45 @@
+# Each replica checks every target on its own. Extra replicas add availability,
+# not speed, so there is no autoscaler.
+replicaCount: 2
+
+image:
+  repository: ghcr.io/a1ifhossain/pulsecheck-platform
+  tag: ""          # defaults to appVersion
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+podAnnotations: {}
+
+config:
+  interval_seconds: 30
+  targets:
+    - name: github
+      url: https://github.com
+
+# Name of an existing Secret with the key "token". It protects POST /api/v1/checks/run.
+# The chart never creates the Secret, so the token stays out of values files and Git.
+adminToken:
+  existingSecret: ""
+
+service:
+  type: ClusterIP
+  port: 80
+  nodePort: null
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+
+networkPolicy:
+  enabled: true
+  # Ports the checks may connect to, besides DNS
+  egressPorts: [80, 443]
+
+# These need the Prometheus Operator and the Grafana sidecar (kube-prometheus-stack)
+monitoring:
+  enabled: false
+  scrapeInterval: 15s
