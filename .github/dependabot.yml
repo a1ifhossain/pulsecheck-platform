@@ -18,6 +18,10 @@ updates:
     directory: /app
     schedule:
       interval: monthly
+    ignore:
+      # Moving to a new Python version is a planned change, not a routine update
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: terraform
     directories: [/terraform/local, /terraform/azure]
     schedule:
