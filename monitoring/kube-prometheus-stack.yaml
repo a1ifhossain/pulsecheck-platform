@@ -1,0 +1,37 @@
+# Values for the kube-prometheus-stack chart, trimmed to fit on a laptop
+alertmanager:
+  enabled: false
+nodeExporter:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    # Pick up monitors and rules from every namespace, not only this release
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 300Mi
+
+grafana:
+  # Read-only access without a login, for local use only
+  grafana.ini:
+    auth.anonymous:
+      enabled: true
+  service:
+    type: NodePort
+    nodePort: 30030
+  defaultDashboardsEnabled: false
+  sidecar:
+    dashboards:
+      searchNamespace: ALL

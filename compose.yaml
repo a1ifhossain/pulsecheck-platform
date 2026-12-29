@@ -1,0 +1,32 @@
+# Quick local run without Kubernetes: docker compose up --build
+services:
+  pulsecheck:
+    build: app
+    environment:
+      PULSECHECK_ADMIN_TOKEN: ${PULSECHECK_ADMIN_TOKEN:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./app/targets.yaml:/app/targets.yaml:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - ./charts/pulsecheck/files/alerts.yaml:/etc/prometheus/alerts.yaml:ro
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      # Read-only access without a login, for local use only
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./charts/pulsecheck/files/dashboard.json:/var/lib/grafana/dashboards/pulsecheck.json:ro

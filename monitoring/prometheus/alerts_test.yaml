@@ -1,0 +1,58 @@
+# Unit tests for the alert rules. Run with: promtool test rules alerts_test.yaml
+rule_files:
+  - ../../charts/pulsecheck/files/alerts.yaml
+
+evaluation_interval: 15s
+
+tests:
+  - name: alert only after a full minute of downtime seen by every replica
+    interval: 15s
+    input_series:
+      - series: 'pulsecheck_target_up{target="shop", pod="a"}'
+        values: "1x4 0x20"
+      - series: 'pulsecheck_target_up{target="shop", pod="b"}'
+        values: "1x4 0x20"
+      - series: 'up{job="pulsecheck", pod="a"}'
+        values: "1x24"
+    alert_rule_test:
+      - eval_time: 1m45s
+        alertname: PulseCheckTargetDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: PulseCheckTargetDown
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              target: shop
+            exp_annotations:
+              summary: shop is down
+              description: No replica has reached shop for at least 1 minute.
+              runbook_url: https://github.com/a1ifhossain/pulsecheck-platform/blob/main/docs/runbook.md#pulsechecktargetdown
+
+  - name: no alert while one replica can still reach the target
+    interval: 15s
+    input_series:
+      - series: 'pulsecheck_target_up{target="shop", pod="a"}'
+        values: "0x40"
+      - series: 'pulsecheck_target_up{target="shop", pod="b"}'
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: PulseCheckTargetDown
+        exp_alerts: []
+
+  - name: alert when the monitor itself disappears
+    interval: 15s
+    input_series:
+      - series: 'up{job="pulsecheck", pod="a"}'
+        values: "1x4 0x20"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: PulseCheckMissing
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: PulseCheck itself is not running
+              description: Prometheus cannot scrape any PulseCheck replica, so outages would go unnoticed.
+              runbook_url: https://github.com/a1ifhossain/pulsecheck-platform/blob/main/docs/runbook.md#pulsecheckmissing
