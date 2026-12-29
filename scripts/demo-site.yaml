@@ -1,0 +1,54 @@
+# A throwaway website for alert-drill.sh to break. It reuses the PulseCheck image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-site
+  namespace: pulsecheck
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: demo-site
+  template:
+    metadata:
+      labels:
+        app: demo-site
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: pulsecheck:local
+          imagePullPolicy: Never
+          command: [python, -m, http.server, "8000"]
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-site
+  namespace: pulsecheck
+spec:
+  selector:
+    app: demo-site
+  ports:
+    - port: 80
+      targetPort: 8000
