@@ -1,0 +1,10 @@
+# Used by Docker Compose and local runs. In Kubernetes this comes from a ConfigMap.
+interval_seconds: 15
+targets:
+  - name: github
+    url: https://github.com
+  - name: python-docs
+    url: https://docs.python.org/3/
+  - name: always-down
+    url: http://localhost:9
+    timeout_seconds: 2
