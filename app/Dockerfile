@@ -1,12 +1,12 @@
 # Stage 1: install dependencies into a virtual environment
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 WORKDIR /app
 RUN python -m venv --without-pip /venv
 COPY requirements.txt .
 RUN pip --python /venv/bin/python install --no-cache-dir -r requirements.txt
 
 # Stage 2: copy only what the service needs to run
-FROM python:3.13-slim
+FROM python:3.15-slim
 ENV PATH=/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
