@@ -25,30 +25,28 @@ paid service.
 
 ## How it fits together
 
+**On the cluster.** Terraform creates the cluster and the monitoring, Helm installs the
+service.
+
 ```mermaid
 flowchart LR
-    dev([Push to GitHub]) --> ci
-
-    subgraph ci [GitHub Actions]
-        direction TB
-        checks[Test, lint,<br>validate Terraform] ~~~ image[Build and scan<br>the image]
-        image --> trial[Deploy to a<br>temporary cluster]
-        checks --> publish[Publish]
-        trial --> publish
-    end
-
-    publish --> ghcr[(GitHub Container<br>Registry)]
-
-    subgraph cluster [Kubernetes cluster, created by Terraform]
-        direction TB
-        svc[Service] --> pods[PulseCheck<br>2 replicas]
-        config[ConfigMap: targets<br>Secret: admin token] --> pods
-        prom[Prometheus<br>rules and alerts] -->|scrapes /metrics| pods
-        grafana[Grafana] --> prom
-    end
-
-    user([User]) --> svc
+    user([User]) --> svc[Service]
+    svc --> pods[PulseCheck<br>2 replicas]
+    config[ConfigMap: targets<br>Secret: admin token] --> pods
     pods -->|HTTP checks| sites([Websites and APIs])
+    prom[Prometheus<br>rules and alerts] -->|scrapes /metrics| pods
+    grafana[Grafana] --> prom
+```
+
+**In the pipeline.** Nothing is published until every step before it has passed.
+
+```mermaid
+flowchart LR
+    push([Push]) --> checks[Test, lint,<br>validate Terraform]
+    push --> image[Build and scan<br>the image]
+    image --> trial[Deploy to a<br>temporary cluster]
+    checks --> publish[Publish to GitHub<br>Container Registry]
+    trial --> publish
 ```
 
 ## Run it
@@ -65,11 +63,9 @@ scripts/up.sh
 
 The first run downloads about 1 GB of images. When it is done:
 
-| | |
-|---|---|
-| Status API | http://localhost:8088/api/v1/status |
-| API docs | http://localhost:8088/docs |
-| Grafana | http://localhost:3030/d/pulsecheck |
+- Status API: http://localhost:8088/api/v1/status
+- API docs: http://localhost:8088/docs
+- Grafana: http://localhost:3030/d/pulsecheck
 
 `scripts/down.sh` deletes everything again.
 
